@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EdUCRequest — ERD &amp; Reflection</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: #f4f6fb;
+            color: #222;
+            padding: 30px 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* ── Cover header ───────────────────────────── */
+        .cover {
+            background: linear-gradient(135deg, #1A2A6C 0%, #6c3fa0 100%);
+            color: white;
+            border-radius: 16px;
+            padding: 40px 36px;
+            margin-bottom: 36px;
+            text-align: center;
+        }
+        .cover .part-tag {
+            display: inline-block;
+            background: rgba(255,255,255,0.18);
+            border: 1px solid rgba(255,255,255,0.4);
+            border-radius: 20px;
+            padding: 4px 18px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: 14px;
+        }
+        .cover h1 {
+            font-size: 2rem;
+            font-weight: 800;
+            margin-bottom: 8px;
+        }
+        .cover p {
+            opacity: 0.85;
+            font-size: 0.97rem;
+        }
+        .cover .meta-row {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 24px;
+            margin-top: 20px;
+            font-size: 0.85rem;
+            opacity: 0.9;
+        }
+        .cover .meta-row span { font-weight: 600; }
+
+        /* ── Section card ───────────────────────────── */
+        .section-card {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(26,42,108,0.09);
+            padding: 32px 28px;
+            margin-bottom: 32px;
+        }
+        .section-title {
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: #1A2A6C;
+            border-left: 5px solid #F9A826;
+            padding-left: 14px;
+            margin-bottom: 20px;
+        }
+
+        /* ── Legend ─────────────────────────────────── */
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.82rem;
+            font-weight: 600;
+        }
+        .legend-dot {
+            width: 14px; height: 14px;
+            border-radius: 3px;
+            flex-shrink: 0;
+        }
+
+        /* ── Relationship table ─────────────────────── */
+        .rel-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.88rem;
+            margin-top: 8px;
+        }
+        .rel-table th {
+            background: #1A2A6C;
+            color: white;
+            padding: 10px 14px;
+            text-align: left;
+            font-weight: 700;
+        }
+        .rel-table td {
+            padding: 9px 14px;
+            border-bottom: 1px solid #eee;
+        }
+        .rel-table tr:nth-child(even) td { background: #f8f9ff; }
+        .badge-rel {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        .badge-1m  { background: #e7f3ff; color: #0d6efd; }
+        .badge-11  { background: #d4edda; color: #198754; }
+        .badge-mn  { background: #fff3cd; color: #856404; }
+
+        /* ── Mermaid diagram ────────────────────────── */
+        .diagram-scroll { overflow-x: auto; }
+        .mermaid { min-width: 860px; }
+
+        /* ── Q&A section ────────────────────────────── */
+        .qa-item {
+            margin-bottom: 28px;
+            padding-bottom: 28px;
+            border-bottom: 1px solid #eee;
+        }
+        .qa-item:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+        .qa-number {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px; height: 32px;
+            background: #1A2A6C;
+            color: white;
+            border-radius: 50%;
+            font-weight: 800;
+            font-size: 0.9rem;
+            flex-shrink: 0;
+            margin-bottom: 10px;
+        }
+        .qa-question {
+            font-weight: 700;
+            color: #1A2A6C;
+            font-size: 1rem;
+            margin-bottom: 10px;
+        }
+        .qa-answer {
+            color: #444;
+            font-size: 0.93rem;
+            line-height: 1.75;
+        }
+
+        /* ── Normalization notes ────────────────────── */
+        .norm-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 16px;
+            margin-top: 4px;
+        }
+        .norm-card {
+            background: #f8f9ff;
+            border: 1px solid #d0d9f0;
+            border-radius: 10px;
+            padding: 14px 16px;
+        }
+        .norm-card h4 { color: #1A2A6C; font-size: 0.88rem; margin-bottom: 6px; }
+        .norm-card p  { font-size: 0.83rem; color: #555; line-height: 1.6; }
+
+        footer {
+            text-align: center;
+            margin-top: 28px;
+            color: #aaa;
+            font-size: 0.82rem;
+        }
+    </style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════
+     COVER
+════════════════════════════════════════ -->
+<div class="cover">
+    <div class="part-tag">Part 2</div>
+    <h1>Entity-Relationship Diagram</h1>
+    <p>EdUCRequest — University of Cebu Student Assistance System</p>
+    <div class="meta-row">
+        <div>System: <span>EdUCRequest</span></div>
+        <div>Tables: <span>14 Entities</span></div>
+        <div>Normalization: <span>2NF / 3NF</span></div>
+        <div>Date: <span>April 27, 2026</span></div>
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     LEGEND + RELATIONSHIPS TABLE
+════════════════════════════════════════ -->
+<div class="section-card">
+    <div class="section-title">Relationship Summary</div>
+
+    <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#0d6efd;"></div> 1:M — One-to-Many</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#198754;"></div> 1:1 — One-to-One</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#F9A826;"></div> M:N — Many-to-Many (via junction table)</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#6c3fa0;"></div> PK — Primary Key &nbsp;|&nbsp; FK — Foreign Key</div>
+    </div>
+
+    <table class="rel-table">
+        <thead>
+            <tr>
+                <th>Entity A</th>
+                <th>Type</th>
+                <th>Entity B</th>
+                <th>Junction / FK</th>
+                <th>Description</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><strong>users</strong></td>
+                <td><span class="badge-rel badge-11">1 : 1</span></td>
+                <td><strong>chat_conversations</strong></td>
+                <td>chat_conversations.user_id</td>
+                <td>Each student has exactly one chat thread with admin</td>
+            </tr>
+            <tr>
+                <td><strong>users</strong></td>
+                <td><span class="badge-rel badge-1m">1 : M</span></td>
+                <td><strong>document_requests</strong></td>
+                <td>document_requests.user_id</td>
+                <td>One student can place many document requests</td>
+            </tr>
+            <tr>
+                <td><strong>document_requests</strong></td>
+                <td><span class="badge-rel badge-1m">1 : M</span></td>
+                <td><strong>payments</strong></td>
+                <td>payments.request_id</td>
+                <td>One request can generate multiple payment records</td>
+            </tr>
+            <tr>
+                <td><strong>users</strong></td>
+                <td><span class="badge-rel badge-1m">1 : M</span></td>
+                <td><strong>scholarship_applications</strong></td>
+                <td>scholarship_applications.user_id</td>
+                <td>One student can apply for multiple scholarships</td>
+            </tr>
+            <tr>
+                <td><strong>users</strong></td>
+                <td><span class="badge-rel badge-1m">1 : M</span></td>
+                <td><strong>notifications</strong></td>
+                <td>notifications.user_id</td>
+                <td>One student receives many system notifications</td>
+            </tr>
+            <tr>
+                <td><strong>chat_conversations</strong></td>
+                <td><span class="badge-rel badge-1m">1 : M</span></td>
+                <td><strong>chat_messages</strong></td>
+                <td>chat_messages.conversation_id</td>
+                <td>One conversation thread holds many messages</td>
+            </tr>
+            <tr>
+                <td><strong>users</strong></td>
+                <td><span class="badge-rel badge-1m">1 : M</span></td>
+                <td><strong>queue_tickets</strong></td>
+                <td>queue_tickets.user_id</td>
+                <td>One student can hold one ticket per day (daily M)</td>
+            </tr>
+            <tr>
+                <td><strong>users</strong></td>
+                <td><span class="badge-rel badge-mn">M : N</span></td>
+                <td><strong>appointment_slots</strong></td>
+                <td><strong>appointment_bookings</strong> (junction)</td>
+                <td>Many students can book many slots; resolved by booking table</td>
+            </tr>
+            <tr>
+                <td><strong>users</strong></td>
+                <td><span class="badge-rel badge-1m">1 : M</span></td>
+                <td><strong>announcements</strong></td>
+                <td>announcements.created_by</td>
+                <td>One admin can post many announcements</td>
+            </tr>
+            <tr>
+                <td><strong>users</strong></td>
+                <td><span class="badge-rel badge-1m">1 : M</span></td>
+                <td><strong>scholarships</strong></td>
+                <td>scholarships.created_by</td>
+                <td>One admin can post many scholarship opportunities</td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+<!-- ══════════════════════════════════════
+     ERD DIAGRAM
+════════════════════════════════════════ -->
+<div class="section-card">
+    <div class="section-title">ERD Diagram — All 14 Entities</div>
+    <div class="diagram-scroll">
+        <div class="mermaid">
+erDiagram
+
+    users {
+        INT id PK
+        VARCHAR student_id UK
+        VARCHAR full_name
+        VARCHAR email UK
+        VARCHAR course
+        TINYINT year_level
+        VARCHAR password
+        ENUM role
+        TINYINT is_active
+        TIMESTAMP created_at
+    }
+
+    document_prices {
+        INT id PK
+        VARCHAR document_type UK
+        DECIMAL price
+    }
+
+    document_requests {
+        INT id PK
+        INT user_id FK
+        VARCHAR document_type
+        INT quantity
+        TEXT purpose
+        DECIMAL total_amount
+        VARCHAR payment_method
+        VARCHAR reference_number UK
+        ENUM payment_status
+        ENUM status
+        TEXT admin_notes
+        TIMESTAMP request_date
+    }
+
+    payments {
+        INT id PK
+        INT request_id FK
+        INT user_id FK
+        DECIMAL amount
+        VARCHAR payment_method
+        VARCHAR reference_number
+        ENUM status
+        DATETIME payment_date
+        TIMESTAMP created_at
+    }
+
+    scholarship_applications {
+        INT id PK
+        INT user_id FK
+        VARCHAR scholarship_type
+        DECIMAL gwa
+        DECIMAL family_income
+        TEXT reason
+        TEXT required_documents
+        ENUM status
+        TIMESTAMP application_date
+    }
+
+    scholarships {
+        INT id PK
+        VARCHAR title
+        TEXT description
+        TEXT requirements
+        TEXT benefits
+        VARCHAR image_path
+        INT created_by FK
+        TIMESTAMP created_at
+        TIMESTAMP updated_at
+    }
+
+    notifications {
+        INT id PK
+        INT user_id FK
+        TEXT message
+        VARCHAR link
+        TINYINT is_read
+        TIMESTAMP created_at
+    }
+
+    announcements {
+        INT id PK
+        VARCHAR title
+        TEXT content
+        INT created_by FK
+        TIMESTAMP created_at
+        TIMESTAMP updated_at
+    }
+
+    chat_conversations {
+        INT id PK
+        INT user_id FK "UNIQUE - 1:1 with users"
+        TIMESTAMP last_message_at
+        INT admin_unread
+        INT student_unread
+    }
+
+    chat_messages {
+        INT id PK
+        INT conversation_id FK
+        INT sender_id FK
+        ENUM sender_role
+        TEXT message
+        TIMESTAMP created_at
+    }
+
+    office_pulse {
+        INT id PK
+        TINYINT is_online
+        VARCHAR department_name
+        TINYINT is_open
+        VARCHAR office_hours
+        INT queue_count
+        INT queue_capacity
+        VARCHAR queue_label
+        INT waiting_minutes
+        INT updated_by FK
+        TIMESTAMP updated_at
+    }
+
+    appointment_slots {
+        INT id PK
+        DATE slot_date
+        TIME start_time
+        TIME end_time
+        INT max_capacity
+        INT booked_count
+        VARCHAR notes
+        INT created_by FK
+        TIMESTAMP created_at
+    }
+
+    appointment_bookings {
+        INT id PK
+        INT slot_id FK
+        INT user_id FK
+        VARCHAR purpose
+        ENUM status
+        TEXT notes
+        TIMESTAMP booked_at
+    }
+
+    queue_tickets {
+        INT id PK
+        INT queue_number
+        DATE ticket_date
+        INT user_id FK
+        VARCHAR purpose
+        ENUM status
+        DATETIME called_at
+        DATETIME completed_at
+        TIMESTAMP created_at
+    }
+
+    %% 1:1
+    users               ||--|| chat_conversations      : "1:1 has thread"
+
+    %% 1:M
+    users               ||--o{ document_requests       : "1:M places"
+    users               ||--o{ payments                : "1:M makes"
+    users               ||--o{ scholarship_applications : "1:M submits"
+    users               ||--o{ notifications           : "1:M receives"
+    users               ||--o{ chat_messages           : "1:M sends"
+    users               ||--o{ announcements           : "1:M creates"
+    users               ||--o{ scholarships            : "1:M posts"
+    users               ||--o| office_pulse            : "1:M updates"
+    users               ||--o{ appointment_slots       : "1:M creates"
+    users               ||--o{ queue_tickets           : "1:M holds"
+
+    document_requests   ||--o{ payments                : "1:M generates"
+    chat_conversations  ||--o{ chat_messages           : "1:M contains"
+
+    %% M:N resolved via appointment_bookings junction
+    appointment_slots   ||--o{ appointment_bookings    : "M:N via bookings"
+    users               ||--o{ appointment_bookings    : "M:N via bookings"
+        </div>
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     NORMALIZATION NOTES
+════════════════════════════════════════ -->
+<div class="section-card">
+    <div class="section-title">Normalization — 2NF &amp; 3NF Compliance</div>
+    <div class="norm-grid">
+        <div class="norm-card">
+            <h4>1NF — Atomic Values</h4>
+            <p>Every column holds a single, indivisible value. No repeating groups exist. ENUM columns enforce a defined domain for status fields.</p>
+        </div>
+        <div class="norm-card">
+            <h4>2NF — No Partial Dependencies</h4>
+            <p>All non-key attributes depend on the <em>whole</em> primary key. Junction tables (appointment_bookings) carry only their own attributes (purpose, status, booked_at), not student or slot details.</p>
+        </div>
+        <div class="norm-card">
+            <h4>3NF — No Transitive Dependencies</h4>
+            <p>Document prices are stored in a separate <code>document_prices</code> table so price is never duplicated in <code>document_requests</code>. Admin details are not duplicated into request/announcement rows.</p>
+        </div>
+        <div class="norm-card">
+            <h4>M:N Resolution</h4>
+            <p><strong>appointment_bookings</strong> resolves the many-to-many between <em>users</em> and <em>appointment_slots</em> by acting as a junction table with its own PK and additional attributes.</p>
+        </div>
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     5 REFLECTION QUESTIONS
+════════════════════════════════════════ -->
+<div class="section-card">
+    <div class="section-title">Reflection Questions</div>
+
+    <div class="qa-item">
+        <div class="qa-number">1</div>
+        <div class="qa-question">How does your Use Case Diagram represent your system's functionality?</div>
+        <div class="qa-answer">
+            The Use Case Diagram for EdUCRequest identifies two primary actors — <strong>Student</strong> and <strong>Admin</strong> — and maps each to the actions they can perform within the system. Students can register, log in, request documents, apply for scholarships, book appointments, join the virtual queue, send messages to admin, and view announcements. Admins can manage all requests and applications, post announcements and scholarships, operate the live chat, control the Office Pulse status, manage appointment slots, and call queue numbers. The diagram clearly separates role-specific use cases while showing shared entry points such as login and dashboard access, giving stakeholders a quick overview of the system's full scope without exposing implementation details.
+        </div>
+    </div>
+
+    <div class="qa-item">
+        <div class="qa-number">2</div>
+        <div class="qa-question">How does your ERD support your system features?</div>
+        <div class="qa-answer">
+            Every feature of EdUCRequest is backed by a dedicated entity or set of related entities in the ERD. The <strong>document_requests</strong> and <strong>payments</strong> tables support the document-request workflow, storing request details and linking payments to each request. The <strong>scholarship_applications</strong> and <strong>scholarships</strong> tables power the scholarship marketplace. The <strong>chat_conversations</strong> and <strong>chat_messages</strong> entities enable the live chat feature, with the one-to-one constraint on conversations ensuring each student has a single thread. The <strong>appointment_slots</strong> and <strong>appointment_bookings</strong> junction table support the appointment booking system, and the <strong>queue_tickets</strong> table drives the real-time queue number feature. The <strong>office_pulse</strong> singleton entity feeds the Live Office Pulse dashboard cards. Overall, the ERD ensures that every UI feature has a properly normalized, relational data structure behind it.
+        </div>
+    </div>
+
+    <div class="qa-item">
+        <div class="qa-number">3</div>
+        <div class="qa-question">Identify one relationship in your ERD and explain its purpose.</div>
+        <div class="qa-answer">
+            <strong>Relationship: users ↔ appointment_slots (Many-to-Many, resolved via appointment_bookings)</strong><br><br>
+            A student (user) can book multiple appointment slots across different dates, and a single appointment slot can be booked by multiple students up to its <code>max_capacity</code>. This is a classic M:N relationship that cannot be represented by a simple foreign key on either side. It is resolved by the <strong>appointment_bookings</strong> junction table, which holds a foreign key to <code>appointment_slots.id</code> and another to <code>users.id</code>, plus a UNIQUE constraint on <code>(slot_id, user_id)</code> to prevent double-booking. The table also carries its own attributes — <code>purpose</code>, <code>status</code>, <code>notes</code>, and <code>booked_at</code> — which belong to the booking event itself rather than to either parent entity. This design keeps both the student and slot tables clean while fully supporting booking management, capacity tracking, and admin status updates.
+        </div>
+    </div>
+
+    <div class="qa-item">
+        <div class="qa-number">4</div>
+        <div class="qa-question">How does your UI design reflect your system processes?</div>
+        <div class="qa-answer">
+            The UI of EdUCRequest was built to mirror the real-world processes students follow at the university office. The sidebar navigation groups actions by workflow: document requests → scholarship applications → appointments → queue → profile, which matches the order a student would naturally complete tasks. The <strong>Live Office Pulse</strong> section on the dashboard reflects the <code>office_pulse</code> and <code>queue_tickets</code> tables in real time, giving students up-to-date queue counts, traffic labels, and estimated waiting times without needing to visit the office first. The <strong>admin panel</strong> pages (requests, scholarships, appointments, queue management) mirror the admin's physical duties — reviewing applications, calling queue numbers, confirming bookings — so the digital workflow feels familiar. Role-based access control (Student vs. Admin) is enforced both at the database level (the <code>role</code> ENUM in <code>users</code>) and in the UI by conditionally rendering sidebar links and redirecting unauthorized access.
+        </div>
+    </div>
+
+    <div class="qa-item">
+        <div class="qa-number">5</div>
+        <div class="qa-question">What challenges did your group encounter while aligning the diagrams and UI?</div>
+        <div class="qa-answer">
+            One of the key challenges was ensuring that the ERD relationships translated accurately into the PHP data-access logic. For example, the M:N relationship between students and appointment slots required a junction table, but the UI also needed to display per-student booking status alongside slot availability — this meant joining three tables and computing remaining capacity dynamically rather than relying on a stored count alone. Another challenge was the <strong>queue system</strong>: the original design used a manually updated <code>queue_count</code> field in <code>office_pulse</code>, but aligning this with the real-time ticket system meant refactoring the dashboard to query <code>queue_tickets</code> live and keeping <code>office_pulse.queue_count</code> in sync via code. The <strong>singleton pattern</strong> of <code>office_pulse</code> (one row, always id=1) also required special INSERT logic to avoid duplication on schema re-import. Finally, making the database schema forward-compatible — using <code>CREATE TABLE IF NOT EXISTS</code> and <code>ensureQueueTicketsTable()</code> auto-creation functions — was necessary to prevent fatal errors when new tables had not yet been imported, ensuring the UI remained functional during iterative development.
+        </div>
+    </div>
+</div>
+
+<footer>EdUCRequest &copy; 2026 — University of Cebu Student Assistance System</footer>
+
+<script>
+    mermaid.initialize({
+        startOnLoad: true,
+        theme: 'default',
+        er: {
+            diagramPadding: 20,
+            layoutDirection: 'TB',
+            minEntityWidth: 100,
+            minEntityHeight: 75,
+            entityPadding: 15,
+            useMaxWidth: false
+        }
+    });
+</script>
+</body>
+</html>

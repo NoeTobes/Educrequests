@@ -1,0 +1,142 @@
+EdUCRequest SQL Notes
+All JOIN Statements and Subqueries currently used in the system
+Generated: 2026-04-27
+
+============================================================
+JOIN STATEMENTS
+============================================================
+
+1) File: admin/requests.php
+SELECT r.*, u.full_name, u.student_id, u.email, u.course
+FROM document_requests r
+JOIN users u ON r.user_id = u.id{$range_sql}
+ORDER BY r.request_date DESC;
+
+2) File: my-requests.php (admin branch)
+SELECT r.*, u.full_name, u.student_id
+FROM document_requests r
+JOIN users u ON r.user_id = u.id
+ORDER BY r.request_date DESC;
+
+3) File: my-applications.php (admin branch)
+SELECT a.*, u.full_name, u.student_id, u.course
+FROM scholarship_applications a
+JOIN users u ON a.user_id = u.id
+ORDER BY a.application_date DESC;
+
+4) File: admin/scholarships.php
+SELECT a.*, u.full_name, u.student_id, u.email, u.course
+FROM scholarship_applications a
+JOIN users u ON a.user_id = u.id
+ORDER BY a.application_date DESC;
+
+5) File: announcements.php
+SELECT a.*, u.full_name
+FROM announcements a
+JOIN users u ON a.created_by = u.id
+ORDER BY a.created_at DESC;
+
+6) File: admin/announcements.php
+SELECT a.*, u.full_name
+FROM announcements a
+JOIN users u ON a.created_by = u.id
+ORDER BY a.created_at DESC;
+
+7) File: admin/appointments.php
+SELECT s.*, COUNT(b.id) AS total_bookings
+FROM appointment_slots s
+LEFT JOIN appointment_bookings b ON b.slot_id = s.id AND b.status != 'Cancelled'
+GROUP BY s.id
+ORDER BY s.slot_date DESC, s.start_time ASC;
+
+8) File: admin/appointments.php
+SELECT ab.*, u.full_name, u.student_id AS stu_id, u.email,
+       ap.slot_date, ap.start_time, ap.end_time
+FROM appointment_bookings ab
+JOIN users u ON ab.user_id = u.id
+JOIN appointment_slots ap ON ab.slot_id = ap.id
+[optional] WHERE ab.slot_id = ?
+ORDER BY ap.slot_date DESC, ap.start_time ASC, ab.booked_at ASC;
+
+9) File: admin/office-pulse.php
+SELECT op.*, u.full_name AS updated_by_name
+FROM office_pulse op
+LEFT JOIN users u ON op.updated_by = u.id
+WHERE op.id = 1;
+
+10) File: admin/queue.php
+SELECT qt.*, u.full_name, u.student_id
+FROM queue_tickets qt
+JOIN users u ON u.id = qt.user_id
+WHERE qt.ticket_date = CURDATE()
+ORDER BY CASE
+    WHEN qt.status = 'Serving' THEN 1
+    WHEN qt.status = 'Waiting' THEN 2
+    ELSE 3
+END, qt.queue_number ASC;
+
+11) File: appointments.php
+SELECT ab.*, ap.slot_date
+FROM appointment_bookings ab
+JOIN appointment_slots ap ON ab.slot_id = ap.id
+WHERE ab.id = ? AND ab.user_id = ?;
+
+12) File: my-appointments.php
+SELECT ab.*, ap.slot_date, ap.start_time, ap.end_time, ap.notes AS slot_notes
+FROM appointment_bookings ab
+JOIN appointment_slots ap ON ab.slot_id = ap.id
+WHERE ab.user_id = ?
+ORDER BY ap.slot_date DESC, ap.start_time DESC;
+
+13) File: includes/chat.php (poll)
+SELECT m.id, m.sender_role, m.message, m.created_at, u.full_name
+FROM chat_messages m
+JOIN users u ON m.sender_id = u.id
+WHERE m.conversation_id = ? AND m.id > ?
+ORDER BY m.id ASC
+LIMIT 50;
+
+14) File: includes/chat.php (conversations list)
+SELECT c.id, c.admin_unread, c.last_message_at, u.full_name, u.student_id, u.course
+FROM chat_conversations c
+JOIN users u ON c.user_id = u.id
+ORDER BY c.last_message_at DESC;
+
+15) File: includes/chat.php (history)
+SELECT m.id, m.sender_role, m.message, m.created_at, u.full_name
+FROM chat_messages m
+JOIN users u ON m.sender_id = u.id
+WHERE m.conversation_id = ?
+ORDER BY m.id ASC;
+
+16) File: admin/scholarships-manage.php
+SELECT s.*, u.full_name
+FROM scholarships s
+JOIN users u ON s.created_by = u.id
+ORDER BY s.created_at DESC;
+
+============================================================
+SUBQUERIES
+============================================================
+
+1) File: appointments.php (scalar subquery in SELECT list)
+(SELECT id FROM appointment_bookings WHERE slot_id = s.id AND user_id = ?) AS my_booking_id
+
+2) File: appointments.php (scalar subquery in SELECT list)
+(SELECT status FROM appointment_bookings WHERE slot_id = s.id AND user_id = ?) AS my_status
+
+Full statement containing both subqueries:
+SELECT s.*, 
+       (s.max_capacity - s.booked_count) AS remaining,
+       (SELECT id FROM appointment_bookings WHERE slot_id = s.id AND user_id = ?) AS my_booking_id,
+       (SELECT status FROM appointment_bookings WHERE slot_id = s.id AND user_id = ?) AS my_status
+FROM appointment_slots s
+WHERE s.slot_date >= CURDATE()
+ORDER BY s.slot_date ASC, s.start_time ASC;
+
+============================================================
+NOTES
+============================================================
+- Only scalar subqueries were found, both in appointments.php.
+- No EXISTS subqueries and no IN (SELECT ...) subqueries were found in current PHP code.
+- Non-SQL uses of the word "join" (UI text and JavaScript .join()) were excluded.
